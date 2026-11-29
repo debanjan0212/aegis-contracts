@@ -90,8 +90,9 @@ class Decision(Shape):
 
 
 class Approval(Shape):
-    """What a signed approval token says. It is good for one fingerprint, one run, a few minutes."""
+    """What a signed approval token says. It is good for one fingerprint, one run, a few minutes, one use."""
 
+    id: str = ""  # unique per token, so a tool can refuse to honour the same approval twice
     fingerprint: str
     run_id: str
     tenant: str = Field(pattern=TENANT)

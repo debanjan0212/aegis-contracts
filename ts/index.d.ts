@@ -7,7 +7,7 @@ export interface AegisContracts {
   [k: string]: unknown;
 }
 /**
- * What a signed approval token says. It is good for one fingerprint, one run, a few minutes.
+ * What a signed approval token says. It is good for one fingerprint, one run, a few minutes, one use.
  *
  * This interface was referenced by `AegisContracts`'s JSON-Schema
  * via the `definition` "Approval".
@@ -16,6 +16,7 @@ export interface Approval {
   approver: string;
   expires: string;
   fingerprint: string;
+  id?: string;
   run_id: string;
   tenant: string;
 }

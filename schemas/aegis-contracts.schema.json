@@ -1,7 +1,7 @@
 {
   "$defs": {
     "Approval": {
-      "description": "What a signed approval token says. It is good for one fingerprint, one run, a few minutes.",
+      "description": "What a signed approval token says. It is good for one fingerprint, one run, a few minutes, one use.",
       "properties": {
         "approver": {
           "type": "string"
@@ -11,6 +11,10 @@
           "type": "string"
         },
         "fingerprint": {
+          "type": "string"
+        },
+        "id": {
+          "default": "",
           "type": "string"
         },
         "run_id": {

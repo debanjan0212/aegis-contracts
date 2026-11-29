@@ -16,8 +16,16 @@ OLD_MESSAGES = json.loads((ROOT / "tests" / "v1" / "messages.json").read_text())
 @pytest.mark.parametrize("old", OLD_MESSAGES, ids=lambda old: old["shape"])
 def test_a_message_written_for_version_1_still_loads(old):
     loaded = getattr(messages, old["shape"]).model_validate(old["message"])
-    # and nothing in it was dropped on the way in
-    assert json.loads(loaded.model_dump_json()) == old["message"]
+    # and nothing in it was dropped on the way in (fields added since then may appear, with their defaults)
+    assert kept(json.loads(loaded.model_dump_json()), old["message"])
+
+
+def kept(new, old) -> bool:
+    if isinstance(old, dict):
+        return all(key in new and kept(new[key], value) for key, value in old.items())
+    if isinstance(old, list):
+        return len(new) == len(old) and all(kept(a, b) for a, b in zip(new, old, strict=True))
+    return new == old
 
 
 def test_every_shape_has_an_old_message_to_protect_it():
