@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- `AEGIS_JWKS_URL` (and `jwks_url`): fetch sign-in keys from an inside address while tokens carry the public one.
+
 ## 0.2.0
 
 - `identity.Door`: the front door every service uses. A token when an identity provider is set, this machine only when

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aegis-contracts"
-version = "0.2.0"
+version = "0.3.0"
 description = "The shapes every Aegis service exchanges, and one way to check who is calling."
 readme = "README.md"
 license = "MIT"

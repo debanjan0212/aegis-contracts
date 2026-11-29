@@ -46,10 +46,19 @@ class Verifier:
         services: tuple[str, ...] = (),
         groups_claim: str = "groups",
         tenant_claim: str = "tenant",
+        jwks_url: str = "",
     ) -> None:
-        """`services` are client ids allowed to call without a person, for example ("aegis-agents",)."""
+        """`services` are client ids allowed to call without a person, for example ("aegis-agents",).
+
+        `jwks_url` is for a service that cannot reach the provider at the address its tokens carry (a pod that
+        reaches Keycloak by its in-cluster name, say). The keys are then fetched from there. Tokens must still
+        say `issuer`.
+        """
         if not issuer or not audience:
             raise ValueError("issuer and audience are both required")
+        if jwks_url and not SAFE_URL.match(jwks_url):
+            raise ValueError("the address for sign-in keys must be https")
+        self.jwks_url = jwks_url
         self.issuer = issuer.rstrip("/")
         self.audience = audience
         self.services = frozenset(services)
@@ -59,10 +68,13 @@ class Verifier:
 
     def _signing_key(self, token: str) -> Any:
         if self._keys is None:
-            found = _fetch_json(f"{self.issuer}/.well-known/openid-configuration")
-            if str(found.get("issuer", "")).rstrip("/") != self.issuer or not SAFE_URL.match(str(found.get("jwks_uri", ""))):
-                raise NotAllowed("the identity provider describes a different issuer or an unsafe key address")
-            self._keys = jwt.PyJWKClient(found["jwks_uri"], cache_keys=True, lifespan=300, timeout=5)
+            address = self.jwks_url
+            if not address:
+                found = _fetch_json(f"{self.issuer}/.well-known/openid-configuration")
+                address = str(found.get("jwks_uri", ""))
+                if str(found.get("issuer", "")).rstrip("/") != self.issuer or not SAFE_URL.match(address):
+                    raise NotAllowed("the identity provider describes a different issuer or an unsafe key address")
+            self._keys = jwt.PyJWKClient(address, cache_keys=True, lifespan=300, timeout=5)
         return self._keys.get_signing_key_from_jwt(token).key
 
     def caller(self, authorization: str | None) -> Caller:
@@ -105,14 +117,17 @@ class Door:
     callers apart, so only this machine is answered: fine on a laptop, and useless to anyone else by design.
     """
 
-    def __init__(self, issuer: str = "", audience: str = "aegis-api", services: tuple[str, ...] = ("aegis-agents",)) -> None:
-        self.verifier = Verifier(issuer, audience, services=services) if issuer else None
+    def __init__(
+        self, issuer: str = "", audience: str = "aegis-api", services: tuple[str, ...] = ("aegis-agents",), jwks_url: str = ""
+    ) -> None:
+        self.verifier = Verifier(issuer, audience, services=services, jwks_url=jwks_url) if issuer else None
 
     @classmethod
     def from_environment(cls) -> Door:
-        """Read AEGIS_ISSUER, AEGIS_AUDIENCE and AEGIS_SERVICES (comma separated). The same names in every service."""
-        services = tuple(name.strip() for name in os.environ.get("AEGIS_SERVICES", "aegis-agents").split(",") if name.strip())
-        return cls(os.environ.get("AEGIS_ISSUER", ""), os.environ.get("AEGIS_AUDIENCE", "aegis-api"), services)
+        """Read AEGIS_ISSUER, AEGIS_AUDIENCE, AEGIS_SERVICES (comma separated) and AEGIS_JWKS_URL. The same in every service."""
+        env = os.environ.get
+        services = tuple(name.strip() for name in env("AEGIS_SERVICES", "aegis-agents").split(",") if name.strip())
+        return cls(env("AEGIS_ISSUER", ""), env("AEGIS_AUDIENCE", "aegis-api"), services, env("AEGIS_JWKS_URL", ""))
 
     @property
     def this_machine_only(self) -> bool:
