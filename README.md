@@ -77,6 +77,9 @@ Part of the Aegis family: [aegis-war-room](https://github.com/debanjan0212/aegis
    tenant = door.tenant(caller, request.headers.get("x-aegis-tenant"))
    ```
 
+   When a service cannot reach the provider at the address its tokens carry (a pod that reaches Keycloak by its
+   in-cluster name), set `AEGIS_JWKS_URL` to where the keys are from inside. Tokens must still name `AEGIS_ISSUER`.
+
    With `AEGIS_ISSUER` empty the door answers this machine only. A person's tenant comes from their token; only a
    service may name one in the header.
 

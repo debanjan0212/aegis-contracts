@@ -160,3 +160,22 @@ def test_a_person_cannot_name_a_tenant_and_a_service_must_name_a_valid_one(provi
     assert Door.tenant(service, None) == "default"
     with pytest.raises(NotAllowed):
         Door.tenant(service, "Not A Tenant")
+
+
+PUBLIC = "https://sign-in.example/realms/aegis"  # where people sign in. Nothing in this test can reach it
+
+
+def test_keys_can_be_fetched_from_inside_while_tokens_carry_the_public_address(provider):
+    inside = Verifier(PUBLIC, AUDIENCE, jwks_url=f"{provider.issuer}/keys")
+    assert inside.caller(bearer(provider.token(iss=PUBLIC, groups=["admin"]))).role == "admin"
+    with pytest.raises(NotAllowed):
+        inside.caller(bearer(provider.token(groups=["admin"])))  # signed by the right key, but it names another issuer
+
+
+def test_the_inside_address_for_keys_must_be_https_too(provider, monkeypatch):
+    with pytest.raises(ValueError, match="must be https"):
+        Verifier(PUBLIC, AUDIENCE, jwks_url="http://keycloak.identity.svc:8080/realms/aegis/protocol/openid-connect/certs")
+    monkeypatch.setenv("AEGIS_ISSUER", PUBLIC)
+    monkeypatch.setenv("AEGIS_JWKS_URL", f"{provider.issuer}/keys")
+    door = Door.from_environment()
+    assert door.caller(bearer(provider.token(iss=PUBLIC, groups=["read"])), "10.0.0.7").role == "read"
