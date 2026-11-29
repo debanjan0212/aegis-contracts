@@ -1,0 +1,425 @@
+{
+  "$defs": {
+    "Approval": {
+      "description": "What a signed approval token says. It is good for one fingerprint, one run, a few minutes.",
+      "properties": {
+        "approver": {
+          "type": "string"
+        },
+        "expires": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "tenant": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fingerprint",
+        "run_id",
+        "tenant",
+        "approver",
+        "expires"
+      ],
+      "title": "Approval",
+      "type": "object"
+    },
+    "Ask": {
+      "description": "A question typed into the console.",
+      "properties": {
+        "model": {
+          "default": "",
+          "type": "string"
+        },
+        "question": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "question"
+      ],
+      "title": "Ask",
+      "type": "object"
+    },
+    "Caller": {
+      "description": "Who is calling. Built only from a verified sign-in token (identity.py), never from request data.",
+      "properties": {
+        "name": {
+          "default": "",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "admin",
+            "read",
+            "service"
+          ],
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "tenant": {
+          "default": "default",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject",
+        "role"
+      ],
+      "title": "Caller",
+      "type": "object"
+    },
+    "Check": {
+      "properties": {
+        "check": {
+          "type": "string"
+        },
+        "detail": {
+          "default": "",
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "check",
+        "ok"
+      ],
+      "title": "Check",
+      "type": "object"
+    },
+    "Decision": {
+      "description": "A person's go or no-go on one fingerprint.",
+      "properties": {
+        "fingerprint": {
+          "type": "string"
+        },
+        "go": {
+          "type": "boolean"
+        },
+        "reason": {
+          "default": "",
+          "maxLength": 500,
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "fingerprint",
+        "go"
+      ],
+      "title": "Decision",
+      "type": "object"
+    },
+    "Event": {
+      "description": "One step of a run, as the flight recorder keeps it. The recorder sets `seq` and `time`.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "data": {
+          "additionalProperties": true,
+          "default": {},
+          "type": "object"
+        },
+        "kind": {
+          "enum": [
+            "asked",
+            "model",
+            "tool_call",
+            "verdict",
+            "approval_wanted",
+            "decision",
+            "tool_result",
+            "answer",
+            "error",
+            "say"
+          ],
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "seq": {
+          "default": 0,
+          "type": "integer"
+        },
+        "tenant": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+          "type": "string"
+        },
+        "text": {
+          "default": "",
+          "type": "string"
+        },
+        "time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "run_id",
+        "tenant",
+        "actor",
+        "kind"
+      ],
+      "title": "Event",
+      "type": "object"
+    },
+    "Model": {
+      "description": "One entry in the model list the router offers.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "missing": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "paid": {
+          "type": "boolean"
+        },
+        "ready": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "paid",
+        "ready"
+      ],
+      "title": "Model",
+      "type": "object"
+    },
+    "Quarantined": {
+      "description": "Text a tool returned that reads like an order to the model. Shown to people, kept from the model.",
+      "properties": {
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "reasons"
+      ],
+      "title": "Quarantined",
+      "type": "object"
+    },
+    "Run": {
+      "description": "One question and what became of it.",
+      "properties": {
+        "answer": {
+          "default": "",
+          "type": "string"
+        },
+        "asked_by": {
+          "type": "string"
+        },
+        "finished": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "started": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "running",
+            "waiting_for_a_person",
+            "done",
+            "refused",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "tenant": {
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "tenant",
+        "asked_by",
+        "question",
+        "status",
+        "started"
+      ],
+      "title": "Run",
+      "type": "object"
+    },
+    "Tool": {
+      "description": "Something an agent can use. `effect` decides how it is guarded: a change always needs a person.",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "effect": {
+          "enum": [
+            "read",
+            "change"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": true,
+          "default": {},
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "effect"
+      ],
+      "title": "Tool",
+      "type": "object"
+    },
+    "ToolCall": {
+      "description": "A model asking to use a tool. Nothing runs on this alone: the guard gives a verdict first.",
+      "properties": {
+        "arguments": {
+          "additionalProperties": true,
+          "default": {},
+          "type": "object"
+        },
+        "id": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "tool"
+      ],
+      "title": "ToolCall",
+      "type": "object"
+    },
+    "ToolResult": {
+      "properties": {
+        "call_id": {
+          "type": "string"
+        },
+        "content": {
+          "default": "",
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "quarantined": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Quarantined"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "call_id",
+        "ok"
+      ],
+      "title": "ToolResult",
+      "type": "object"
+    },
+    "Verdict": {
+      "description": "The guard's answer on one tool call. `fingerprint` names exactly what would run.",
+      "properties": {
+        "checks": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "type": "array"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "allow",
+            "ask_a_person",
+            "refuse"
+          ],
+          "type": "string"
+        },
+        "risk": {
+          "enum": [
+            "none",
+            "low",
+            "medium",
+            "high"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "outcome",
+        "risk",
+        "fingerprint"
+      ],
+      "title": "Verdict",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Contract version 1. Generated from aegis_contracts/messages.py. Do not edit by hand.",
+  "title": "aegis-contracts"
+}
