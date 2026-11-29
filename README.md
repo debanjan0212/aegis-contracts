@@ -6,8 +6,8 @@ The shared language of Aegis: the shapes every piece exchanges, the model toggle
 > Nothing runs from here yet. Today this code lives in `aegis/brain.py`, `aegis/agents/base.py`, the answer shapes inside each agent file, and `config/models.yaml` in aegis-war-room.
 
 Part of the Aegis family: [aegis-war-room](https://github.com/debanjan0212/aegis-war-room) (the orchestrator, and the family's front door) ·
-[aegis-infra](https://github.com/debanjan0212/aegis-infra) · [aegis-deploy](https://github.com/debanjan0212/aegis-deploy) ·
-[aegis-pipelines](https://github.com/debanjan0212/aegis-pipelines). How they fit together:
+[aegis-web](https://github.com/debanjan0212/aegis-web) (the sign-in console) · [aegis-infra](https://github.com/debanjan0212/aegis-infra) ·
+[aegis-deploy](https://github.com/debanjan0212/aegis-deploy) · [aegis-pipelines](https://github.com/debanjan0212/aegis-pipelines). How they fit together:
 [debanjan0212.github.io](https://debanjan0212.github.io/architecture/).
 
 ## When it starts
@@ -49,3 +49,5 @@ No other repository defines its own copy of a shape, and a breaking change fails
 - The design, step by step: [BLUEPRINT §2.5](https://github.com/debanjan0212/aegis-war-room/blob/main/docs/BLUEPRINT.md#25-aegis-contracts-the-shared-language)
 - Where it fits and when: [ROADMAP](https://github.com/debanjan0212/aegis-war-room/blob/main/docs/ROADMAP.md)
 - The order the repositories are built in: [BLUEPRINT §3.1](https://github.com/debanjan0212/aegis-war-room/blob/main/docs/BLUEPRINT.md#31-the-order-to-build-in)
+
+MIT licence.
