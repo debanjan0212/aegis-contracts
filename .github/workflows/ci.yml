@@ -1,0 +1,42 @@
+# Two jobs. The first lints and runs the tests on the oldest and newest Python we support.
+# The second rebuilds schemas/ and ts/ from the code and fails if the committed files differ,
+# so a shape cannot change without the change showing up in review.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and tests
+    uses: debanjan0212/aegis-pipelines/.github/workflows/python-ci.yml@ecfdc7449b0ddd1359cda91a57544810aa22d4f9 # v0.1.0
+    with:
+      python-versions: '["3.11","3.13"]'
+
+  generated:
+    name: Schema and TypeScript files match the code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: make install
+      - run: npm ci
+      - run: make schemas
+      - name: Fail if the committed files are stale
+        run: git diff --exit-code -- schemas ts
