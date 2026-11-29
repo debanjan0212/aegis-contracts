@@ -11,6 +11,7 @@ role comes from the groups claim, or from the list of services allowed to call o
 from __future__ import annotations
 
 import json
+import os
 import re
 import urllib.request
 from typing import Any
@@ -95,3 +96,42 @@ class Verifier:
             raise NotAllowed("the tenant claim is not a valid tenant name")
         name = str(claims.get("name") or claims.get("preferred_username") or claims.get("email") or "")
         return Caller(subject=str(claims["sub"]), name=name, role=role, tenant=tenant)
+
+
+class Door:
+    """The front door every Aegis service uses, so they all let the same callers in.
+
+    With an identity provider set, a caller needs a valid token. With none set there is no way to tell
+    callers apart, so only this machine is answered: fine on a laptop, and useless to anyone else by design.
+    """
+
+    def __init__(self, issuer: str = "", audience: str = "aegis-api", services: tuple[str, ...] = ("aegis-agents",)) -> None:
+        self.verifier = Verifier(issuer, audience, services=services) if issuer else None
+
+    @classmethod
+    def from_environment(cls) -> Door:
+        """Read AEGIS_ISSUER, AEGIS_AUDIENCE and AEGIS_SERVICES (comma separated). The same names in every service."""
+        services = tuple(name.strip() for name in os.environ.get("AEGIS_SERVICES", "aegis-agents").split(",") if name.strip())
+        return cls(os.environ.get("AEGIS_ISSUER", ""), os.environ.get("AEGIS_AUDIENCE", "aegis-api"), services)
+
+    @property
+    def this_machine_only(self) -> bool:
+        return self.verifier is None
+
+    def caller(self, authorization: str | None, client_host: str | None) -> Caller:
+        """Who is calling. `client_host` is the address the connection really came from, never a header."""
+        if self.verifier is None:
+            if client_host not in ("127.0.0.1", "::1"):
+                raise NotAllowed("no identity provider is set, so only this machine is answered")
+            return Caller(subject="this-machine", name="this machine", role="service")
+        return self.verifier.caller(authorization)
+
+    @staticmethod
+    def tenant(caller: Caller, header: str | None) -> str:
+        """The tenant a request is for. A person's comes from their token. Only a service may name one in a header."""
+        if caller.role != "service":
+            return caller.tenant
+        tenant = header or "default"
+        if not re.match(TENANT, tenant):
+            raise NotAllowed("the tenant header is not a valid tenant name")
+        return tenant

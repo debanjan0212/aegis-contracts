@@ -67,6 +67,19 @@ Part of the Aegis family: [aegis-war-room](https://github.com/debanjan0212/aegis
        ...  # answer 401 and log `why`. It never contains the token
    ```
 
+   A service usually wants the whole front door instead, which also covers a laptop with no identity provider:
+
+   ```python
+   from aegis_contracts.identity import Door
+
+   door = Door.from_environment()  # reads AEGIS_ISSUER, AEGIS_AUDIENCE, AEGIS_SERVICES
+   caller = door.caller(request.headers.get("authorization"), request.client.host)
+   tenant = door.tenant(caller, request.headers.get("x-aegis-tenant"))
+   ```
+
+   With `AEGIS_ISSUER` empty the door answers this machine only. A person's tenant comes from their token; only a
+   service may name one in the header.
+
    `caller.role` is `admin` or `read` for a person (from the `groups` claim) and `service` for a client id you listed
    in `services`. `caller.tenant` comes from the `tenant` claim, or is `default`.
 

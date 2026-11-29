@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- `identity.Door`: the front door every service uses. A token when an identity provider is set, this machine only when
+  none is. One place for the rule about who may name a tenant.
+
 ## 0.1.0
 
 - The shapes for the Ask path: `Ask`, `Run`, `Event`, `Tool`, `ToolCall`, `ToolResult`, `Quarantined`, `Verdict`, `Check`,
