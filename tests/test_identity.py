@@ -7,64 +7,20 @@ import base64
 import hashlib
 import hmac
 import json
-import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-import jwt
 import pytest
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 
 from aegis_contracts.identity import NotAllowed, Verifier
-
-AUDIENCE = "aegis-api"
-
-
-def new_key():
-    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
-
-
-class Provider:
-    """Publishes one signing key the way Keycloak, Okta and Entra do."""
-
-    def __init__(self):
-        self.key = new_key()
-        self.claims_to_publish = {}
-        provider = self
-
-        class Handler(BaseHTTPRequestHandler):
-            def do_GET(self):
-                if self.path.endswith("/.well-known/openid-configuration"):
-                    body = {"issuer": provider.issuer, "jwks_uri": f"{provider.issuer}/keys"} | provider.claims_to_publish
-                else:
-                    jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(provider.key.public_key()))
-                    body = {"keys": [jwk | {"kid": "k1", "use": "sig", "alg": "RS256"}]}
-                data = json.dumps(body).encode()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
-
-            def log_message(self, *_):
-                pass
-
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.issuer = f"http://127.0.0.1:{self.server.server_port}/realms/aegis"
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
-
-    def token(self, key=None, **changes):
-        claims = {"iss": self.issuer, "aud": AUDIENCE, "sub": "u-1", "exp": int(time.time()) + 60, "azp": "aegis-web"}
-        claims = {name: value for name, value in (claims | changes).items() if value is not None}
-        return jwt.encode(claims, key or self.key, algorithm="RS256", headers={"kid": "k1"})
+from aegis_contracts.testing import AUDIENCE, Provider, new_key
 
 
 @pytest.fixture(scope="module")
 def provider():
     provider = Provider()
     yield provider
-    provider.server.shutdown()
+    provider.stop()
 
 
 @pytest.fixture
@@ -161,7 +117,7 @@ def test_a_provider_that_describes_a_different_issuer_is_not_trusted():
         with pytest.raises(NotAllowed):
             Verifier(impostor.issuer, AUDIENCE).caller(bearer(impostor.token(groups=["admin"])))
     finally:
-        impostor.server.shutdown()
+        impostor.stop()
 
 
 def test_an_issuer_and_an_audience_are_required():

@@ -18,6 +18,7 @@ Part of the Aegis family: [aegis-war-room](https://github.com/debanjan0212/aegis
 | `aegis_contracts/messages.py` | Every shape. Read this file first, it is short |
 | `aegis_contracts/identity.py` | The sign-in check |
 | `aegis_contracts/version.py` | The contract version, `1` today |
+| `aegis_contracts/testing.py` | A small identity provider for tests, so every service tests its sign-in check the same way |
 | `schemas/aegis-contracts.schema.json` | The same shapes as JSON Schema. Generated |
 | `ts/index.d.ts` | The same shapes as TypeScript types. Generated |
 | `tests/v1/messages.json` | One real message per shape. New code must always be able to read these |
