@@ -12,7 +12,7 @@ import time
 import pytest
 from cryptography.hazmat.primitives import serialization
 
-from aegis_contracts.identity import NotAllowed, Verifier
+from aegis_contracts.identity import Door, NotAllowed, Verifier
 from aegis_contracts.testing import AUDIENCE, Provider, new_key
 
 
@@ -123,3 +123,40 @@ def test_a_provider_that_describes_a_different_issuer_is_not_trusted():
 def test_an_issuer_and_an_audience_are_required():
     with pytest.raises(ValueError, match="required"):
         Verifier("", AUDIENCE)
+
+
+def test_with_no_identity_provider_the_door_opens_to_this_machine_only():
+    door = Door()
+    assert door.this_machine_only
+    assert door.caller(None, "127.0.0.1").role == "service"
+    for elsewhere in ("10.0.0.7", "192.168.1.20", "", None):
+        with pytest.raises(NotAllowed, match="only this machine"):
+            door.caller(None, elsewhere)
+
+
+def test_with_an_identity_provider_the_address_does_not_matter_and_the_token_does(provider):
+    door = Door(provider.issuer, AUDIENCE)
+    assert not door.this_machine_only
+    assert door.caller(bearer(provider.token(groups=["read"])), "10.0.0.7").role == "read"
+    with pytest.raises(NotAllowed):
+        door.caller(None, "127.0.0.1")
+
+
+def test_the_door_reads_the_same_three_settings_in_every_service(provider, monkeypatch):
+    monkeypatch.setenv("AEGIS_ISSUER", provider.issuer)
+    monkeypatch.setenv("AEGIS_AUDIENCE", AUDIENCE)
+    monkeypatch.setenv("AEGIS_SERVICES", "aegis-agents, janus")
+    door = Door.from_environment()
+    assert door.caller(bearer(provider.token(azp="janus")), "10.0.0.7").role == "service"
+    monkeypatch.delenv("AEGIS_ISSUER")
+    assert Door.from_environment().this_machine_only
+
+
+def test_a_person_cannot_name_a_tenant_and_a_service_must_name_a_valid_one(provider, verifier):
+    person = verifier.caller(bearer(provider.token(groups=["admin"], tenant="acme")))
+    service = verifier.caller(bearer(provider.token(azp="aegis-agents")))
+    assert Door.tenant(person, "globex") == "acme", "the header is ignored for a person"
+    assert Door.tenant(service, "globex") == "globex"
+    assert Door.tenant(service, None) == "default"
+    with pytest.raises(NotAllowed):
+        Door.tenant(service, "Not A Tenant")
